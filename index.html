@@ -961,54 +961,78 @@
                async function triggerWavDownload(track) {
     const target = track || currentTrack;
     if (!target || !target.blob) { showToast('Pehle AI .WAV generate karein!', 'error'); return; }
-    if (target.blob.size <= 44) { showToast('WAV file corrupt hai—dobara Generate karein.', 'error'); return; }
+    if (target.blob.size <= 44) { showToast('WAV corrupt — dobara Generate karein', 'error'); return; }
 
-    const fileName = target.filename || 'voiceover_studio.wav';
+    const fileName = target.filename || 'voiceover.wav';
     const blob = target.blob;
+    const file = new File([blob], fileName, { type: 'audio/wav' });
 
-    // Blob ko base64 data URL mein convert karein (WebView ke liye sab se reliable)
-    const reader = new FileReader();
-    reader.onload = function() {
-        const dataUrl = reader.result;
-
-        // Method 1: Data URL download
+    // Method 1: Web Share API (Android WebView ke liye best)
+    if (navigator.share) {
         try {
-            const link = document.createElement('a');
-            link.href = dataUrl;
-            link.download = fileName;
-            link.style.display = 'none';
-            document.body.appendChild(link);
-            link.click();
-            setTimeout(() => { try { link.remove(); } catch(_){} }, 2000);
-            showToast(`✅ Download shuru: ${fileName} (${Math.round(blob.size/1024)} KB)`, 'success');
+            await navigator.share({ files: [file], title: fileName, text: 'Save WAV file' });
+            showToast('✅ Share dialog se "Save to Files" chunein', 'success');
             return;
-        } catch (e) {
-            console.warn('Data URL download failed:', e);
+        } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+            console.warn('Share failed:', shareErr);
         }
+    }
 
-        // Method 2: Share API
-        (async () => {
-            try {
-                if (navigator.canShare) {
-                    const file = new File([blob], fileName, { type: 'audio/wav' });
-                    if (navigator.canShare({ files: [file] })) {
-                        await navigator.share({ files: [file], title: 'Save Voiceover' });
-                        showToast('Share dialog — "Save to Files" chunein', 'success');
-                        return;
-                    }
-                }
-            } catch (shareErr) {
-                console.log('Share failed:', shareErr);
+    // Method 2: File System Access API
+    if (window.showSaveFilePicker) {
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: fileName,
+                types: [{ description: 'WAV Audio', accept: { 'audio/wav': ['.wav'] } }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            showToast('✅ File save ho gayi!', 'success');
+            return;
+        } catch (saveErr) {
+            if (saveErr && saveErr.name === 'AbortError') return;
+            console.warn('Save picker failed:', saveErr);
+        }
+    }
+
+    // Method 3: Blob URL fallback
+    try {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+            try { link.remove(); } catch(_){}
+            try { URL.revokeObjectURL(url); } catch(_){}
+        }, 60000);
+        showToast(`Download shuru (${Math.round(blob.size/1024)} KB)`, 'success');
+        return;
+    } catch (e) {
+        console.warn('Blob URL failed:', e);
+    }
+
+    // Method 4: Base64 copy (last resort)
+    try {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const b64 = String(reader.result).split(',')[1] || '';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(b64).then(() => {
+                    showToast('Base64 copy ho gaya — online converter se WAV banayein', 'info');
+                }).catch(() => showToast('Download fail', 'error'));
+            } else {
+                showToast('Download fail — WhatsApp self-share try karein', 'error');
             }
-            showToast('Download fail — Share/WhatsApp try karein', 'error');
-        })();
-    };
-
-    reader.onerror = function() {
-        showToast('File read fail — dobara try karein', 'error');
-    };
-
-    reader.readAsDataURL(blob);
+        };
+        reader.readAsDataURL(blob);
+    } catch (e) {
+        showToast('Download fail', 'error');
+    }
 }
         apiKeyBtn.addEventListener('click', openApiKeyModal);
         closeApiModalBtn.addEventListener('click', closeApiKeyModal);
