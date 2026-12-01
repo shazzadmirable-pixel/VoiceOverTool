@@ -959,25 +959,51 @@
             }
         }
 
-        function triggerWavDownload(track) {
+                async function triggerWavDownload(track) {
             const target = track || currentTrack;
             if (!target || !target.blob) { showToast('Pehle AI .WAV generate karein!', 'error'); return; }
             if (target.blob.size <= 44) { showToast('WAV file corrupt hai—dobara Generate karein.', 'error'); return; }
+
+            const fileName = target.filename || 'voiceover_studio.wav';
+
+            // Method A: Android Share Sheet (best for APK/WebView)
             try {
-                const fileName = target.filename || 'voiceover_studio.wav';
+                if (navigator.canShare) {
+                    const file = new File([target.blob], fileName, { type: 'audio/wav' });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: 'Save Voiceover',
+                            text: fileName
+                        });
+                        showToast('Share dialog opened — Save to Files chunein!', 'success');
+                        return;
+                    }
+                }
+            } catch (shareErr) {
+                console.log('Share API not available:', shareErr);
+            }
+
+            // Method B: Blob URL download (fallback)
+            try {
                 const dlUrl = URL.createObjectURL(target.blob);
                 const link = document.createElement('a');
                 link.href = dlUrl;
                 link.download = fileName;
                 link.rel = 'noopener';
+                link.style.display = 'none';
                 document.body.appendChild(link);
                 link.click();
-                link.remove();
-                setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch (_) {} }, 8000);
-                showToast(`${fileName} download start ho gayi!`, 'success');
+
+                setTimeout(() => {
+                    link.remove();
+                    try { URL.revokeObjectURL(dlUrl); } catch (_) {}
+                }, 60000);
+
+                showToast(`${fileName} download shuru ho gayi!`, 'success');
             } catch (err) {
-                console.warn('WAV download error:', err);
-                showToast('Download start nahi ho saki—dobara try karein.', 'error');
+                console.warn('Download error:', err);
+                showToast('Download fail — Share try karein.', 'error');
             }
         }
 
