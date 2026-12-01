@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viral Voice Studio — AI Voiceover & TTS Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+        input[type="range"] { accent-color: #6366f1; }
+        .karaoke-active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(217, 70, 239, 0.25));
+            color: #ffffff;
+            border-color: rgba(165, 180, 252, 0.65);
+            transform: scale(1.04);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-indigo-500 selection:text-white overflow-x-hidden">
+    <!-- Compact Top Studio Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-fuchsia-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m-4-14v10m8-12v14m4-9v4M4 9v4"></path>
+                    </svg>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Viral Voice Studio</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        Compact TTS
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="apiKeyBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition cursor-pointer" title="Local Chrome file:// ke liye Gemini API Key set karein">
+                    API Key
+                </button>
+                <button id="loadInspiringBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                    Inspiring
+                </button>
+                <button id="loadViralHookBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-slate-700 transition cursor-pointer">
+                    Larry Hook
+                </button>
+                <button id="downloadWavBtn" type="button" disabled class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path>
+                    </svg>
+                    .WAV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Single-Page Compact Studio Layout -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-5 py-3 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+        <!-- Left Controls (7 Columns) -->
+        <section class="lg:col-span-7 space-y-3">
+            <!-- Voice Persona, Tone & Vocal Direction -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-lg space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">1. Voice &amp; Tone</h2>
+                    <span id="selectedVoiceBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-200 border border-indigo-500/30">
+                        Voice: Larry (Reels Male)
+                    </span>
+                </div>
+
+                <!-- Compact 4x2 Voice Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <button type="button" data-voice="Larry" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-indigo-400 bg-indigo-500/15 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white flex items-center justify-between gap-1">
+                            <span>Larry</span>
+                            <span class="text-[9px] px-1 rounded bg-amber-500/20 text-amber-300">Reels</span>
+                        </div>
+                        <div class="text-[10px] text-indigo-200 truncate">High-Energy Host</div>
+                    </button>
+
+                    <button type="button" data-voice="Aarav (Boy)" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-slate-600 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white flex items-center justify-between gap-1">
+                            <span>Aarav</span>
+                            <span class="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300">8yo Boy</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 truncate">Bright Kid Boy</div>
+                    </button>
+
+                    <button type="button" data-voice="Anaya (Girl)" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-slate-600 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white flex items-center justify-between gap-1">
+                            <span>Anaya</span>
+                            <span class="text-[9px] px-1 rounded bg-pink-500/20 text-pink-300">7yo Girl</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 truncate">Sweet Kid Girl</div>
+                    </button>
+
+                    <button type="button" data-voice="Kore" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-slate-600 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white">Kore</div>
+                        <div class="text-[10px] text-slate-400 truncate">Warm Female</div>
+                    </button>
+
+                    <button type="button" data-voice="Fenrir" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-slate-600 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white">Fenrir</div>
+                        <div class="text-[10px] text-slate-400 truncate">Deep Male</div>
+                    </button>
+
+                    <button type="button" data-voice="Puck" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-slate-600 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white">Puck</div>
+                        <div class="text-[10px] text-slate-400 truncate">Punchy Host</div>
+                    </button>
+
+                    <button type="button" data-voice="Aoede" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-slate-600 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white">Aoede</div>
+                        <div class="text-[10px] text-slate-400 truncate">Clear Explainer</div>
+                    </button>
+
+                    <button type="button" data-voice="Charon" class="voice-card text-left px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-950/70 hover:border-slate-600 transition cursor-pointer">
+                        <div class="text-[11px] font-extrabold text-white">Charon</div>
+                        <div class="text-[10px] text-slate-400 truncate">Calm Documentary</div>
+                    </button>
+                </div>
+
+                <!-- Tone & Vocal Direction Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <div class="sm:col-span-5">
+                        <select id="toneSelect" aria-label="Delivery Tone" class="w-full rounded-lg bg-slate-950/80 border border-slate-700 text-xs text-slate-100 px-2.5 py-1.5 outline-none focus:border-indigo-400 cursor-pointer">
+                            <option value="High-Energy Viral Hook">Tone: High-Energy Hook</option>
+                            <option value="Emotional & Inspiring">Tone: Emotional &amp; Inspiring</option>
+                            <option value="Dramatic & Suspenseful">Tone: Dramatic &amp; Suspenseful</option>
+                            <option value="Friendly Conversational">Tone: Friendly Conversational</option>
+                            <option value="Calm Documentary">Tone: Calm Documentary</option>
+                            <option value="Natural">Tone: Natural</option>
+                        </select>
+                        <p id="toneChangeHint" class="hidden text-[10px] text-amber-300 mt-0.5">Tone changed — click Generate for new .WAV.</p>
+                    </div>
+
+                    <div class="sm:col-span-7">
+                        <input id="directionInput" type="text" value="High-energy viral male Reels & Shorts host, punchy emphasis on hook words, brisk charismatic momentum" placeholder="Vocal direction (optional)..." class="w-full rounded-lg bg-slate-950/80 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 px-2.5 py-1.5 outline-none focus:border-indigo-400">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Script Editor, Pause Bar & Generate Actions -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-lg space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">2. Script &amp; Pauses</h2>
+                    <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                        <span id="scriptWordCount">0 words</span>
+                        <span>&middot;</span>
+                        <span id="estReadTime">~0s</span>
+                    </div>
+                </div>
+
+                <textarea id="scriptTextarea" rows="3" placeholder="Apna voiceover script yahan likhein ya paste karein..." class="w-full rounded-lg bg-slate-950/80 border border-slate-700/80 focus:border-indigo-400 outline-none p-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 leading-snug"></textarea>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1">
+                        <button type="button" data-pause="0.3s" class="pause-insert-btn px-2 py-1 rounded-md text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-slate-700 transition cursor-pointer">+0.3s</button>
+                        <button type="button" data-pause="0.6s" class="pause-insert-btn px-2 py-1 rounded-md text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-slate-700 transition cursor-pointer">+0.6s</button>
+                        <button type="button" data-pause="1.0s" class="pause-insert-btn px-2 py-1 rounded-md text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-slate-700 transition cursor-pointer">+1.0s</button>
+                        <button id="clearScriptBtn" type="button" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-800/70 hover:bg-rose-950/60 text-slate-400 hover:text-rose-200 border border-slate-700/80 transition cursor-pointer">Clear</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button id="instantPreviewBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-indigo-500/35 transition cursor-pointer">
+                            Preview
+                        </button>
+                        <button id="generateAiBtn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-extrabold bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 hover:from-indigo-400 hover:to-fuchsia-400 text-white shadow-md shadow-indigo-500/20 transition flex items-center gap-1.5 cursor-pointer">
+                            <svg id="generateSpinner" class="hidden w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                            <span id="generateBtnText">Generate .WAV</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compact Speed, Pitch & Takes Strip -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-lg space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-300 font-medium">Speed</span>
+                            <span id="speedVal" class="font-mono text-indigo-300">1.12x</span>
+                        </div>
+                        <input id="speedSlider" type="range" min="0.70" max="1.45" step="0.02" value="1.12" class="w-full h-1.5 cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-slate-300 font-medium">Pitch</span>
+                                <button id="resetTuningBtn" type="button" class="text-[10px] text-slate-400 hover:text-white underline cursor-pointer">Reset</button>
+                            </div>
+                            <span id="pitchVal" class="font-mono text-indigo-300">0.95</span>
+                        </div>
+                        <input id="pitchSlider" type="range" min="0.65" max="1.65" step="0.03" value="0.95" class="w-full h-1.5 cursor-pointer">
+                        <p id="pitchChangeHint" class="hidden text-[10px] text-amber-300 mt-0.5">Pitch change — naye .WAV ke liye Generate dabayein.</p>
+                    </div>
+                </div>
+
+                <!-- Compact Takes History -->
+                <div class="pt-2 border-t border-slate-800/80">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Takes</span>
+                        <span id="historyCountLabel" class="text-[11px] font-mono text-slate-400">0 takes</span>
+                    </div>
+                    <div id="historyList" class="space-y-1.5 max-h-24 overflow-y-auto pr-1">
+                        <p class="text-[11px] text-slate-500 py-1.5 text-center">Generated takes yahan aayengi.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Compact Monitor & Live Word Sync (5 Columns) -->
+        <section class="lg:col-span-5">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-lg space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Monitor</h2>
+                    <span id="audioSourcePill" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                        No Audio Yet
+                    </span>
+                </div>
+
+                <div id="localFileNotice" class="hidden rounded-lg bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 text-[10px] text-amber-200 leading-snug">
+                    Local <span class="font-mono">file://</span> mode: AI .WAV ke liye <b>API Key</b> set karein, ya <b>Preview</b> se browser voice chalayein.
+                </div>
+
+                <!-- Compact Waveform Canvas -->
+                <div class="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950 p-2">
+                    <canvas id="waveformCanvas" class="w-full h-20 block"></canvas>
+                    <div id="synthOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-2">
+                        <div class="w-6 h-6 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin mb-1"></div>
+                        <p class="text-[11px] font-bold text-white">Generating AI Voice...</p>
+                    </div>
+                </div>
+
+                <!-- Transport & Scrubber -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span id="activeTrackLabel" class="font-semibold text-slate-200 truncate max-w-[65%]">Ready to generate voiceover</span>
+                        <span id="monitorTimeReadout" class="font-mono text-slate-400">00:00 / 00:00</span>
+                    </div>
+
+                    <input id="monitorScrubber" type="range" min="0" max="100" step="0.1" value="0" class="w-full h-1.5 cursor-pointer">
+
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <button id="playPauseBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-500 hover:bg-indigo-400 text-white transition cursor-pointer">
+                                Play
+                            </button>
+                            <button id="stopBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                                Stop
+                            </button>
+                        </div>
+
+                        <button id="speedCycleBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition cursor-pointer">
+                            1.1x
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Compact Word Sync Box -->
+                <div class="border-t border-slate-800 pt-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Word Sync</span>
+                        <span id="karaokeStatusTag" class="text-[10px] font-mono text-indigo-300">Idle</span>
+                    </div>
+                    <div id="karaokeWordBox" class="min-h-[76px] max-h-32 overflow-y-auto rounded-lg bg-slate-950/80 border border-slate-800/90 p-2 flex flex-wrap gap-1 content-start text-xs leading-relaxed">
+                        <p class="text-[11px] text-slate-500">Script likhne par words yahan highlight honge.</p>
+                    </div>
+                </div>
+
+                <audio id="voiceAudioPlayer" class="hidden" preload="auto"></audio>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl text-xs font-semibold shadow-2xl border transition-all"></div>
+
+    <!-- Local API Key Modal (for file:// standalone usage in Chrome) -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Gemini API Key (Local Chrome Mode)</h3>
+                <button id="closeApiModalBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1 cursor-pointer">✕</button>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+                Jab aap file download kar ke Chrome mein <span class="font-mono text-slate-300">file://</span> se chalate hain, to AI <span class="font-mono text-slate-300">.WAV</span> generation ke liye aapki apni Gemini API key is browser ke <span class="font-mono text-slate-300">localStorage</span> mein save hoti hai.
+            </p>
+            <input id="apiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" class="w-full rounded-lg bg-slate-950 border border-slate-700 focus:border-indigo-400 outline-none px-3 py-2 text-xs font-mono text-slate-100">
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button id="clearApiKeyBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-rose-950/70 text-rose-300 border border-slate-700 transition cursor-pointer">
+                    Clear Key
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="cancelApiKeyBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                        Cancel
+                    </button>
+                    <button id="saveApiKeyBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition cursor-pointer">
+                        Save Key
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Element References ---
+        const apiKeyBtn = document.getElementById('apiKeyBtn');
+        const apiKeyModal = document.getElementById('apiKeyModal');
+        const closeApiModalBtn = document.getElementById('closeApiModalBtn');
+        const cancelApiKeyBtn = document.getElementById('cancelApiKeyBtn');
+        const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+        const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const localFileNotice = document.getElementById('localFileNotice');
+
+        const loadInspiringBtn = document.getElementById('loadInspiringBtn');
+        const loadViralHookBtn = document.getElementById('loadViralHookBtn');
+        const downloadWavBtn = document.getElementById('downloadWavBtn');
+
+        const selectedVoiceBadge = document.getElementById('selectedVoiceBadge');
+        const toneSelect = document.getElementById('toneSelect');
+        const toneChangeHint = document.getElementById('toneChangeHint');
+        const directionInput = document.getElementById('directionInput');
+        const pitchChangeHint = document.getElementById('pitchChangeHint');
+
+        const scriptTextarea = document.getElementById('scriptTextarea');
+        const scriptWordCount = document.getElementById('scriptWordCount');
+        const estReadTime = document.getElementById('estReadTime');
+        const clearScriptBtn = document.getElementById('clearScriptBtn');
+        const instantPreviewBtn = document.getElementById('instantPreviewBtn');
+        const generateAiBtn = document.getElementById('generateAiBtn');
+        const generateSpinner = document.getElementById('generateSpinner');
+        const generateBtnText = document.getElementById('generateBtnText');
+        const resetTuningBtn = document.getElementById('resetTuningBtn');
+
+        const speedSlider = document.getElementById('speedSlider');
+        const pitchSlider = document.getElementById('pitchSlider');
+        const speedVal = document.getElementById('speedVal');
+        const pitchVal = document.getElementById('pitchVal');
+
+        const historyList = document.getElementById('historyList');
+        const historyCountLabel = document.getElementById('historyCountLabel');
+
+        const audioSourcePill = document.getElementById('audioSourcePill');
+        const waveformCanvas = document.getElementById('waveformCanvas');
+        const wCtx = waveformCanvas.getContext('2d');
+        const synthOverlay = document.getElementById('synthOverlay');
+
+        const activeTrackLabel = document.getElementById('activeTrackLabel');
+        const monitorTimeReadout = document.getElementById('monitorTimeReadout');
+        const monitorScrubber = document.getElementById('monitorScrubber');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const speedCycleBtn = document.getElementById('speedCycleBtn');
+
+        const karaokeStatusTag = document.getElementById('karaokeStatusTag');
+        const karaokeWordBox = document.getElementById('karaokeWordBox');
+        const voiceAudioPlayer = document.getElementById('voiceAudioPlayer');
+        const toastBanner = document.getElementById('toastBanner');
+
+        // --- Studio State ---
+        const VOICE_PROFILES = {
+            Larry: {
+                label: 'Larry (Reels Male)',
+                gender: 'male',
+                apiVoice: 'Orus',
+                personaPrompt: 'Speak as Larry — a charismatic, high-energy male YouTube Shorts and Instagram Reels creator with punchy, fast-paced, hype social media host energy, crisp articulation, and strong hook emphasis.',
+                defaultTone: 'High-Energy Viral Hook',
+                defaultDirection: 'High-energy viral male Reels & Shorts host, punchy emphasis on hook words, brisk charismatic momentum',
+                defaultSpeed: 1.12,
+                defaultPitch: 0.95,
+                semitoneShift: -0.5
+            },
+            'Aarav (Boy)': {
+                label: 'Aarav (8yo Boy)',
+                gender: 'boy',
+                apiVoice: 'Puck',
+                personaPrompt: 'Speak in the authentic voice of Aarav, an 8-year-old young boy — bright, curious, energetic kid boy timbre, youthful cadence, and playful wonder.',
+                defaultTone: 'Friendly Conversational',
+                defaultDirection: 'Sound like a bright, curious 8-year-old little boy with natural childlike excitement and higher youthful pitch',
+                defaultSpeed: 1.04,
+                defaultPitch: 1.38,
+                semitoneShift: 4.5
+            },
+            'Anaya (Girl)': {
+                label: 'Anaya (7yo Girl)',
+                gender: 'girl',
+                apiVoice: 'Leda',
+                personaPrompt: 'Speak in the authentic voice of Anaya, a 7-year-old young girl — sweet, cheerful, expressive kid girl timbre, innocent enthusiasm, and light youthful cadence.',
+                defaultTone: 'Friendly Conversational',
+                defaultDirection: 'Sound like a sweet, cheerful 7-year-old little girl with innocent excitement and bright youthful pitch',
+                defaultSpeed: 1.04,
+                defaultPitch: 1.45,
+                semitoneShift: 5.5
+            },
+            Kore: {
+                label: 'Kore (Female)',
+                gender: 'female',
+                apiVoice: 'Kore',
+                personaPrompt: 'Speak as Kore, a warm, heartfelt, emotional adult female storyteller.',
+                defaultTone: 'Emotional & Inspiring',
+                defaultDirection: 'Speak with heartfelt warmth and slight pauses for emotional impact',
+                defaultSpeed: 1.0,
+                defaultPitch: 1.02,
+                semitoneShift: 0
+            },
+            Fenrir: {
+                label: 'Fenrir (Deep Male)',
+                gender: 'male',
+                apiVoice: 'Fenrir',
+                personaPrompt: 'Speak as Fenrir, a deep, dramatic, gripping adult male documentary narrator.',
+                defaultTone: 'Dramatic & Suspenseful',
+                defaultDirection: 'Deep, gripping documentary hook with crisp pauses before key reveals',
+                defaultSpeed: 0.98,
+                defaultPitch: 0.85,
+                semitoneShift: -1.5
+            },
+            Puck: {
+                label: 'Puck (Energetic Male)',
+                gender: 'male',
+                apiVoice: 'Puck',
+                personaPrompt: 'Speak as Puck, an energetic, upbeat, punchy young adult male host.',
+                defaultTone: 'High-Energy Viral Hook',
+                defaultDirection: 'Energetic, punchy creator pacing with expressive emphasis',
+                defaultSpeed: 1.06,
+                defaultPitch: 1.02,
+                semitoneShift: 0
+            },
+            Aoede: {
+                label: 'Aoede (Clear Female)',
+                gender: 'female',
+                apiVoice: 'Aoede',
+                personaPrompt: 'Speak as Aoede, a clear, engaging, bright adult female explainer voice.',
+                defaultTone: 'Natural',
+                defaultDirection: 'Clear, engaging, and friendly pacing for explainer clips',
+                defaultSpeed: 1.0,
+                defaultPitch: 1.05,
+                semitoneShift: 0
+            },
+            Charon: {
+                label: 'Charon (Calm Male)',
+                gender: 'male',
+                apiVoice: 'Charon',
+                personaPrompt: 'Speak as Charon, a calm, serious, authoritative adult male commentary voice.',
+                defaultTone: 'Calm Documentary',
+                defaultDirection: 'Calm, grounded, and authoritative delivery',
+                defaultSpeed: 0.96,
+                defaultPitch: 0.82,
+                semitoneShift: -2
+            }
+        };
+
+        const INSPIRING_SAMPLE = "She may not live a normal life like everyone else, yet she never gave up. [pause 0.3s] Instead of begging or asking for handouts, she stands here working with her own hands to earn an honest living. Through long hours and fatigue, her dignity and dedication show us that hard work never goes to waste. True respect to her strength—she definitely deserves a like for this, so hit like and drop a kind word in the comments!";
+        const VIRAL_HOOK_SAMPLE = "Stop scrolling! You will not believe what happened in just ten seconds. [pause 0.3s] Most people miss this one detail completely, and it changes everything. Watch till the end and drop a comment if you caught it!";
+
+        const TONE_PRESETS
