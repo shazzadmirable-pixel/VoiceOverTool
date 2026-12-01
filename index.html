@@ -959,54 +959,58 @@
             }
         }
 
-                async function triggerWavDownload(track) {
-            const target = track || currentTrack;
-            if (!target || !target.blob) { showToast('Pehle AI .WAV generate karein!', 'error'); return; }
-            if (target.blob.size <= 44) { showToast('WAV file corrupt hai—dobara Generate karein.', 'error'); return; }
+               async function triggerWavDownload(track) {
+    const target = track || currentTrack;
+    if (!target || !target.blob) { showToast('Pehle AI .WAV generate karein!', 'error'); return; }
+    if (target.blob.size <= 44) { showToast('WAV file corrupt hai—dobara Generate karein.', 'error'); return; }
 
-            const fileName = target.filename || 'voiceover_studio.wav';
+    const fileName = target.filename || 'voiceover_studio.wav';
+    const blob = target.blob;
 
-            // Method A: Android Share Sheet (best for APK/WebView)
+    // Blob ko base64 data URL mein convert karein (WebView ke liye sab se reliable)
+    const reader = new FileReader();
+    reader.onload = function() {
+        const dataUrl = reader.result;
+
+        // Method 1: Data URL download
+        try {
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = fileName;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            setTimeout(() => { try { link.remove(); } catch(_){} }, 2000);
+            showToast(`✅ Download shuru: ${fileName} (${Math.round(blob.size/1024)} KB)`, 'success');
+            return;
+        } catch (e) {
+            console.warn('Data URL download failed:', e);
+        }
+
+        // Method 2: Share API
+        (async () => {
             try {
                 if (navigator.canShare) {
-                    const file = new File([target.blob], fileName, { type: 'audio/wav' });
+                    const file = new File([blob], fileName, { type: 'audio/wav' });
                     if (navigator.canShare({ files: [file] })) {
-                        await navigator.share({
-                            files: [file],
-                            title: 'Save Voiceover',
-                            text: fileName
-                        });
-                        showToast('Share dialog opened — Save to Files chunein!', 'success');
+                        await navigator.share({ files: [file], title: 'Save Voiceover' });
+                        showToast('Share dialog — "Save to Files" chunein', 'success');
                         return;
                     }
                 }
             } catch (shareErr) {
-                console.log('Share API not available:', shareErr);
+                console.log('Share failed:', shareErr);
             }
+            showToast('Download fail — Share/WhatsApp try karein', 'error');
+        })();
+    };
 
-            // Method B: Blob URL download (fallback)
-            try {
-                const dlUrl = URL.createObjectURL(target.blob);
-                const link = document.createElement('a');
-                link.href = dlUrl;
-                link.download = fileName;
-                link.rel = 'noopener';
-                link.style.display = 'none';
-                document.body.appendChild(link);
-                link.click();
+    reader.onerror = function() {
+        showToast('File read fail — dobara try karein', 'error');
+    };
 
-                setTimeout(() => {
-                    link.remove();
-                    try { URL.revokeObjectURL(dlUrl); } catch (_) {}
-                }, 60000);
-
-                showToast(`${fileName} download shuru ho gayi!`, 'success');
-            } catch (err) {
-                console.warn('Download error:', err);
-                showToast('Download fail — Share try karein.', 'error');
-            }
-        }
-
+    reader.readAsDataURL(blob);
+}
         apiKeyBtn.addEventListener('click', openApiKeyModal);
         closeApiModalBtn.addEventListener('click', closeApiKeyModal);
         cancelApiKeyBtn.addEventListener('click', closeApiKeyModal);
