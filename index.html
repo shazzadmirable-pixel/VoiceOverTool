@@ -727,12 +727,11 @@
                 renderHistoryList();
                 toneChangeHint.classList.add('hidden');
                 loadAudioTrack(entry, true);
-                showToast(`AI Voiceover (${profile.label}) tayyar hai!`, 'success');
+                            showToast(`AI Voiceover (${profile.label}) tayyar hai!`, 'success');
             } catch (err) {
                 console.warn('AI TTS error:', err);
-                const hasSpeechApi = ('speechSynthesis' in window) && (typeof window.SpeechSynthesisUtterance !== 'undefined');
-                if (hasSpeechApi) { showToast(`AI cloud TTS fail hua—${profile.label} Browser Preview chala rahe hain.`, 'info'); runBrowserSpeechPreview(); }
-                else { showToast('Real AI .WAV ke liye top par "API Key" daba kar apni Gemini API Key save karein!', 'error'); openApiKeyModal(); }
+                const exactMsg = (err && err.message) ? err.message : String(err);
+                showToast(`❌ API Error: ${exactMsg.slice(0, 200)}`, 'error');
             } finally {
                 isGenerating = false; generateAiBtn.disabled = false;
                 generateSpinner.classList.add('hidden');
