@@ -710,8 +710,7 @@
                 if (mimeMatch) sampleRate = parseInt(mimeMatch[1], 10) || 24000;
 
                 const rawPcmBytes = base64ToUint8Array(inlineData.data);
-                const lePcmBytes = swapPcm16Endianness(rawPcmBytes);
-                const tunedPcmBytes = pitchShiftPcm16(lePcmBytes, profile.semitoneShift || 0);
+                const tunedPcmBytes = pitchShiftPcm16(rawPcmBytes, profile.semitoneShift || 0);        
                 const wavBlob = pcm16ToWavBlob(tunedPcmBytes, sampleRate, 1);
                 const isValidWav = await verifyWavBlobPlayable(wavBlob);
                 if (!isValidWav) throw new Error('Generated WAV failed audio decode verification');
