@@ -704,6 +704,7 @@
                 const result = await response.json();
                 const inlineData = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
                 alert("mimeType = " + inlineData.mimeType);
+                alert("size = " + base64ToUint8Array(inlineData.data).length);
                 if (!inlineData || !inlineData.data) throw new Error('No audio payload returned from TTS model');
 
                 let sampleRate = 24000;
