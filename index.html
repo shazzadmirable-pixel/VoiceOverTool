@@ -976,6 +976,8 @@
     showToast(`📦 Blob: ${Math.round(target.blob.size/1024)} KB`, 'info');
 
     const fileName = target.filename || 'voiceover.wav';
+    alert("Downloading: " + fileName);
+    alert("Blob size: " + blob.size);
     const blob = target.blob;
 
     // Diagnostic
