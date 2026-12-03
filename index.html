@@ -710,6 +710,7 @@
                 let sampleRate = 24000;
                 const mimeMatch = String(inlineData.mimeType || '').match(/rate=(\d+)/i);
                 if (mimeMatch) sampleRate = parseInt(mimeMatch[1], 10) || 24000;
+                alert("sampleRate = " + sampleRate);
 
                 const rawBytes = base64ToUint8Array(inlineData.data);
                 console.log("mime:", inlineData.mimeType);
