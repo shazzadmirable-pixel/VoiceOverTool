@@ -713,11 +713,16 @@
 
                 const rawBytes = base64ToUint8Array(inlineData.data);
 
+                alert("size = " + rawBytes.length);
+
                 const wavBlob = new Blob(
                 [rawBytes],
                 { type: 'audio/wav' }
                 );
+
                 const isValidWav = await verifyWavBlobPlayable(wavBlob);
+
+                alert("isValidWav = " + isValidWav);
                 if (!isValidWav) throw new Error('Generated WAV failed audio decode verification');
                 const peaks = Array(72).fill(0.4);
 
