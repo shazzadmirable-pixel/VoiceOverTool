@@ -712,34 +712,17 @@
                 if (mimeMatch) sampleRate = parseInt(mimeMatch[1], 10) || 24000;
                 alert("sampleRate = " + sampleRate);
 
-                const rawBytes = base64ToUint8Array(inlineData.data);
-                console.log("mime:", inlineData.mimeType);
-                console.log("first bytes:",
-                rawBytes[0],
-                rawBytes[1],
-                rawBytes[2],
-                rawBytes[3],
-                rawBytes[20],
-                rawBytes[21]
-                );
-                alert(
-                rawBytes[0] + "," +
-                rawBytes[1] + "," +
-                rawBytes[2] + "," +
-                rawBytes[3]
-                );
+                const rawPcmBytes = base64ToUint8Array(inlineData.data);
 
-                alert("size = " + rawBytes.length);
+const wavBlob = pcm16ToWavBlob(
+    rawPcmBytes,
+    sampleRate,
+    1
+);
 
-                const wavBlob = new Blob(
-                [rawBytes],
-                { type: 'audio/wav' }
-                );
+const isValidWav = await verifyWavBlobPlayable(wavBlob);
 
-                const isValidWav = await verifyWavBlobPlayable(wavBlob);
-
-                alert("isValidWav = " + isValidWav);
-                if (!isValidWav) throw new Error('Generated WAV failed audio decode verification');
+if (!isValidWav) throw new Error('Generated WAV failed audio decode verification');
                 const peaks = Array(72).fill(0.4);
 
                 const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
