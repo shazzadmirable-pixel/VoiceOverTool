@@ -709,12 +709,15 @@
                 const mimeMatch = String(inlineData.mimeType || '').match(/rate=(\d+)/i);
                 if (mimeMatch) sampleRate = parseInt(mimeMatch[1], 10) || 24000;
 
-                const rawPcmBytes = base64ToUint8Array(inlineData.data);
-                const tunedPcmBytes = rawPcmBytes;        
-                const wavBlob = pcm16ToWavBlob(tunedPcmBytes, sampleRate, 1);
+                const rawBytes = base64ToUint8Array(inlineData.data);
+
+                const wavBlob = new Blob(
+                [rawBytes],
+                { type: 'audio/wav' }
+                );
                 const isValidWav = await verifyWavBlobPlayable(wavBlob);
                 if (!isValidWav) throw new Error('Generated WAV failed audio decode verification');
-                const peaks = computePeaksFromPcm16(tunedPcmBytes, 72);
+                const peaks = Array(72).fill(0.4);
 
                 const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 const safeVoiceSlug = activeVoiceName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
